@@ -20,7 +20,10 @@ public final class BringApplication {
         try {
             context.refresh(configClass);
 
-            // 3) Если есть пользовательский код, который должен быть запущен после контекста, то запускаем
+            // 3) Инициализируем расширения
+            context.initializeExtensions();
+
+            // 4) Если есть пользовательский код, который должен быть запущен после контекста, то запускаем
             ApplicationRunner runner = context.getBean(ApplicationRunner.class);
 
             runner.run();
