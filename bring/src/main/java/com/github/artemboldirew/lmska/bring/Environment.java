@@ -1,5 +1,7 @@
 package com.github.artemboldirew.lmska.bring;
 
+import com.github.artemboldirew.lmska.bring.handler.PropertiesConfigHandler;
+
 import java.util.Locale;
 import java.util.Properties;
 

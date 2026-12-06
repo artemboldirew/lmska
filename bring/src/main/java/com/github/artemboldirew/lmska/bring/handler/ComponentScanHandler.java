@@ -1,5 +1,6 @@
-package com.github.artemboldirew.lmska.bring;
+package com.github.artemboldirew.lmska.bring.handler;
 
+import com.github.artemboldirew.lmska.bring.BeanDefinition;
 import com.github.artemboldirew.lmska.bring.annotation.Component;
 import com.github.artemboldirew.lmska.bring.annotation.ComponentScan;
 import com.github.artemboldirew.lmska.common.ClassMetadata;

@@ -1,10 +1,12 @@
 package com.github.artemboldirew.lmska.bring;
 
+import com.github.artemboldirew.lmska.bring.handler.ComponentScanHandler;
 import com.github.artemboldirew.lmska.bring.util.BeanResolver;
 
 import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 
 /**
  * Хранит бины приложения и закрывает их ресурсы
@@ -67,8 +69,29 @@ public class ApplicationContext implements AutoCloseable {
         return List.copyOf(beans);
     }
 
+    public void initializeExtensions() {
+        ServiceLoader.load(ContextInitializer.class).forEach(initializer -> initializer.initialize(this));
+    }
+
     @Override
     public void close() {
         beanFactory.close();
+    }
+
+    public Environment getEnvironment() {
+        return environment;
+    }
+
+    public List<Object> getBeans() {
+        if (!initialized) {
+            throw new IllegalStateException("Context is not initialized");
+        }
+
+        List<Object> beans = new ArrayList<>(beanDefinitions.size());
+        for (BeanDefinition definition : beanDefinitions) {
+            beans.add(getBean(definition.getClazz()));
+        }
+
+        return List.copyOf(beans);
     }
 }

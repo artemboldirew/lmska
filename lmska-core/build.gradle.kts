@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    implementation(project(":bring"))
+    implementation(project(":bring-web"))
     implementation(project(":bibernate"))
     runtimeOnly(project(":lmska-cli"))
     testImplementation(platform("org.junit:junit-bom:5.10.0"))

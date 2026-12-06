@@ -1,4 +1,4 @@
-package com.github.artemboldirew.lmska.bring;
+package com.github.artemboldirew.lmska.bring.handler;
 
 import java.io.IOException;
 import java.io.InputStream;

@@ -11,16 +11,15 @@ import github.artemboldirew.lmska.core.entity.User;
 
 
 import java.util.UUID;
-import java.util.List;
-import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Создаёт EntityManager с настройками из Bring
  */
 @Component
-public final class ConfiguredEntityManager implements EntityManager {
+public final class ConfiguredEntityManager implements AutoCloseable {
     private final EntityManagerFactory factory;
-    private final EntityManager delegate;
+    private final ThreadLocal<EntityManager> currentManager = new ThreadLocal<>();
 
     /**
      * Открывает базу и заранее создаёт таблицы B2 через поиск сущностей
@@ -29,48 +28,37 @@ public final class ConfiguredEntityManager implements EntityManager {
         String url = environment.getProperty("bibernate.db.url");
         if (url == null || url.isBlank()) throw new IllegalArgumentException("Missing bibernate.db.url");
         factory = EntityManagerFactory.create(url, environment.getProperty("bibernate.db.username"), environment.getProperty("bibernate.db.password"));
-        EntityManager manager = factory.createEntityManager();
-        try {
-
+        try (EntityManager manager = factory.createEntityManager()) {
             manager.find(User.class, UUID.randomUUID());
             manager.find(Category.class, UUID.randomUUID());
             manager.find(Task.class, UUID.randomUUID());
             manager.find(TaskAttempt.class, UUID.randomUUID());
-        } catch (RuntimeException e) {
-            manager.close();
-            factory.close();
+        } catch (RuntimeException | Error e) {
+            try {
+                factory.close();
+            } catch (RuntimeException closeError) {
+                e.addSuppressed(closeError);
+            }
             throw e;
         }
-        delegate = manager;
     }
 
-    @Override
-    public <T> T find(Class<T> type, Object id) {
-        return delegate.find(type, id);
-    }
-    @Override
-    public void persist(Object entity) {
-        delegate.persist(entity);
-    }
-    @Override
-    public void remove(Object entity) {
-        delegate.remove(entity);
-    }
-    @Override
-    public void flush() {
-        delegate.flush();
-    }
-    @Override
-    public List<Map<String, Object>> query(String sql, Object... params) {
-        return delegate.query(sql, params);
-    }
-
-    @Override
-    public void close() {
-        try {
-            delegate.close();
-        } finally {
-            factory.close();
+    public synchronized <T> T inOperation(Function<EntityManager, T> operation) {
+        EntityManager manager = currentManager.get();
+        if (manager != null) {
+            return operation.apply(manager);
         }
+
+        try (EntityManager scopedManager = factory.createEntityManager()) {
+            currentManager.set(scopedManager);
+            return operation.apply(scopedManager);
+        } finally {
+            currentManager.remove();
+        }
+    }
+
+    @Override
+    public synchronized void close() {
+        factory.close();
     }
 }
